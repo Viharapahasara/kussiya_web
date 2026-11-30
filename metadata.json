@@ -1,0 +1,6 @@
+{
+  "name": "Kussiya",
+  "description": "Your calm Sri Lankan kitchen companion—track your pantry, cook authentic meals with AI Chef, and organize your weekly grocery list.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
