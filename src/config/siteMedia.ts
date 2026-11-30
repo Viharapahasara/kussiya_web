@@ -10,10 +10,10 @@
 import type { UiPreviewItem } from '../types/kussiya';
 
 export const DEFAULT_DISH_IMAGES = {
-  coconutChickenCurry: '/src/assets/images/dish_coconut_chicken_curry_1796046527081.jpg',
-  kiribathLunuMiris: '/src/assets/images/dish_kiribath_lunumiris_1796046527467.jpg',
-  polRotiSambol: '/src/assets/images/dish_pol_roti_sambol_1796046528459.jpg',
-  sriLankanSweets: '/src/assets/images/sri_lankan_sweets_plate_1796058210612.jpg',
+  coconutChickenCurry: '/src/assets/images/dish_coconut_chicken_curry_1796046527081.webp',
+  kiribathLunuMiris: '/src/assets/images/dish_kiribath_lunumiris_1796046527467.webp',
+  polRotiSambol: '/src/assets/images/dish_pol_roti_sambol_1796046528459.webp',
+  sriLankanSweets: '/src/assets/images/sri_lankan_sweets_plate_1796058210612.webp',
 } as const;
 
 /**
@@ -23,37 +23,37 @@ export const DEFAULT_DISH_IMAGES = {
 export const DEFAULT_UI_PREVIEWS: UiPreviewItem[] = [
   {
     id: 'pantry',
-    title: 'Pantry Tracker',
-    subtitle: 'Track staples, coconut milk & spices at a glance',
-    imageUrl: '/src/assets/images/ui_pantry_screen_1796046528454.jpg',
-    fallbackLabel: 'Pantry View',
+    title: 'Profile Setup',
+    subtitle: 'Set up your name, username, photo & bio in four easy steps',
+    imageUrl: '/src/assets/images/WhatsApp Image 2026-12-01 at 00.09.51 (1).webp',
+    fallbackLabel: 'Profile Setup View',
   },
   {
     id: 'meal-planner',
-    title: 'Meal Planner',
-    subtitle: 'Plan calm weekly Sri Lankan breakfasts, lunches & dinners',
-    imageUrl: '/src/assets/images/ui_meal_planner_screen_1796058454751.jpg',
-    fallbackLabel: 'Meal Planner View',
+    title: 'Community',
+    subtitle: 'Share your home recipes and discover dishes from other cooks',
+    imageUrl: '/src/assets/images/Screenshot 2026-12-01 003053.webp',
+    fallbackLabel: 'Community View',
   },
   {
     id: 'ai-chef',
-    title: 'AI Chef Guidance',
-    subtitle: 'Hands-free step timers & voice prompts on mobile',
-    imageUrl: '/src/assets/images/ui_aichef_screen_1796046529252.jpg',
-    fallbackLabel: 'AI Chef View',
+    title: 'Home',
+    subtitle: 'Discover recipes and your day at a glance',
+    imageUrl: '/src/assets/images/WhatsApp Image 2026-12-01 at 00.09.50 (1).webp',
+    fallbackLabel: 'Home View',
   },
   {
     id: 'cooking-timer',
-    title: 'Cooking Mode',
-    subtitle: 'Focused stove timers & live ingredient checklists',
-    imageUrl: '/src/assets/images/ui_cooking_timer_screen_1796058453456.jpg',
-    fallbackLabel: 'Cooking Mode View',
+    title: 'Profile Setup',
+    subtitle: 'Add your name, username, photo & cooking bio, or skip and finish later',
+    imageUrl: '/src/assets/images/WhatsApp Image 2026-12-01 at 00.09.51 (1).webp',
+    fallbackLabel: 'Profile Setup View',
   },
   {
     id: 'grocery',
-    title: 'Weekly Grocery',
-    subtitle: 'Calm, grouped shopping lists without clutter',
-    imageUrl: '/src/assets/images/ui_grocery_screen_1796046530521.jpg',
-    fallbackLabel: 'Grocery View',
+    title: 'Grocery List',
+    subtitle: 'Keep a simple supermarket to-do and move bought items to your Kitchen',
+    imageUrl: '/src/assets/images/Screenshot 2026-12-01 003321.webp',
+    fallbackLabel: 'Grocery List View',
   },
 ];
