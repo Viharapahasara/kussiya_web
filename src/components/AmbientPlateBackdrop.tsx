@@ -6,6 +6,7 @@
  * while melting smoothly into the background.
  */
 
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { DEFAULT_DISH_IMAGES } from '../config/siteMedia';
 
 interface AmbientPlateItem {
@@ -47,6 +48,11 @@ const AMBIENT_PLATES: AmbientPlateItem[] = [
 ];
 
 export function AmbientPlateBackdrop() {
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const ySlow = useTransform(scrollYProgress, [0, 1], [-24, 56]);
+  const yReverse = useTransform(scrollYProgress, [0, 1], [44, -44]);
+
   return (
     <div
       aria-hidden="true"
@@ -57,14 +63,23 @@ export function AmbientPlateBackdrop() {
           key={plate.id}
           className={`absolute rounded-full ambient-plate-mask opacity-[0.26] sm:opacity-[0.3] ${plate.positionClass} ${plate.driftClass}`}
         >
-          <img
-            src={plate.src}
-            alt=""
-            loading={index === 0 ? 'eager' : 'lazy'}
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover scale-105 blur-[2px] sm:blur-[3px] brightness-[0.88] contrast-[1.05]"
-          />
+          <motion.div
+            style={
+              shouldReduceMotion
+                ? undefined
+                : { y: index % 2 === 0 ? ySlow : yReverse }
+            }
+            className="w-full h-full will-change-transform"
+          >
+            <img
+              src={plate.src}
+              alt=""
+              loading={index === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover scale-105 blur-[2px] sm:blur-[3px] brightness-[0.88] contrast-[1.05]"
+            />
+          </motion.div>
         </div>
       ))}
     </div>

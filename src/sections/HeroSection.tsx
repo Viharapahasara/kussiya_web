@@ -6,7 +6,8 @@
  * bold Kussiya v1.0 wordmark, and smooth section-jump triggers.
  */
 
-import { motion, useReducedMotion } from 'motion/react';
+import { useRef } from 'react';
+import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import {
   ChevronDown,
   Home,
@@ -36,10 +37,19 @@ const MODULE_TILES: Array<{
 
 export function HeroSection({ onJump }: HeroSectionProps) {
   const shouldReduceMotion = useReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const centerY = useTransform(scrollYProgress, [0, 1], [0, 48]);
+  const centerScale = useTransform(scrollYProgress, [0, 1], [1, 0.96]);
+  const centerOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.25]);
 
   return (
     <section
       id="hero"
+      ref={heroRef}
       className="relative min-h-[calc(100dvh-3.5rem)] flex flex-col items-center justify-between px-5 sm:px-8 pt-10 pb-12 overflow-hidden"
     >
       {/* Top quiet release cue */}
@@ -53,7 +63,14 @@ export function HeroSection({ onJump }: HeroSectionProps) {
       </motion.p>
 
       {/* Center focal anchor: 5-tile architectural grid + Kussiya v1.0 */}
-      <div className="w-full max-w-5xl mx-auto my-auto py-10 flex flex-col items-center text-center">
+      <motion.div
+        style={
+          shouldReduceMotion
+            ? undefined
+            : { y: centerY, scale: centerScale, opacity: centerOpacity }
+        }
+        className="w-full max-w-5xl mx-auto my-auto py-10 flex flex-col items-center text-center will-change-transform"
+      >
         {/* Wireframe kitchen module grid */}
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.98 }}
@@ -120,7 +137,7 @@ export function HeroSection({ onJump }: HeroSectionProps) {
           Your calm Sri Lankan kitchen companion—pantry tracking, authentic AI
           Chef recipes, and hands-free cooking guidance on mobile.
         </motion.p>
-      </div>
+      </motion.div>
 
       {/* Bottom jump triggers */}
       <motion.div

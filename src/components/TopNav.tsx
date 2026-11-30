@@ -6,6 +6,7 @@
  * Plus a subtle desktop vertical rail for smooth section-to-section jumping.
  */
 
+import { motion, useReducedMotion, useScroll, useSpring } from 'motion/react';
 import { SITE_CONFIG } from '../config/siteConfig';
 import type { SectionId } from '../types/kussiya';
 
@@ -15,6 +16,14 @@ interface TopNavProps {
 }
 
 export function TopNav({ activeSection, onJump }: TopNavProps) {
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001,
+  });
+
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-[#0B0B0B]/85 backdrop-blur-md">
@@ -48,7 +57,15 @@ export function TopNav({ activeSection, onJump }: TopNavProps) {
                 >
                   {item.label}
                   {isActive && (
-                    <span className="absolute left-0 right-0 -bottom-0.5 h-px bg-[#E5D5B5]" />
+                    <motion.span
+                      layoutId="top-nav-underline"
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { type: 'spring', stiffness: 360, damping: 32 }
+                      }
+                      className="absolute left-0 right-0 -bottom-0.5 h-px bg-[#E5D5B5]"
+                    />
                   )}
                 </button>
               );
@@ -66,6 +83,13 @@ export function TopNav({ activeSection, onJump }: TopNavProps) {
             </button>
           </div>
         </div>
+
+        {/* Hairline scroll-progress bar */}
+        <motion.div
+          aria-hidden="true"
+          style={shouldReduceMotion ? undefined : { scaleX: smoothProgress }}
+          className="absolute bottom-0 left-0 right-0 h-[1.5px] origin-left bg-gradient-to-r from-[#E5D5B5]/35 via-[#E5D5B5] to-[#E5D5B5]/70 pointer-events-none"
+        />
       </header>
 
       {/* Subtle desktop vertical section-jump indicator */}
