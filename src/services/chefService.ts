@@ -106,6 +106,9 @@ export function stopChefSpeech(): void {
     activeAudioElement.currentTime = 0;
     activeAudioElement = null;
   }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
 }
 
 function base64ToWavUrl(base64: string, mimeType = 'audio/wav'): string {
@@ -116,6 +119,76 @@ function base64ToWavUrl(base64: string, mimeType = 'audio/wav'): string {
   }
   const blob = new Blob([bytes], { type: mimeType });
   return URL.createObjectURL(blob);
+}
+
+function detectSpeechLangTag(text: string, mode: ChefLanguageMode): string {
+  if (mode === 'si' || /[\u0D80-\u0DFF]/.test(text)) return 'si-LK';
+  if (mode === 'ta' || /[\u0B80-\u0BFF]/.test(text)) return 'ta-LK';
+  return 'en-GB';
+}
+
+function pickBestBrowserVoice(langTag: string): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+
+  const prefix = langTag.split('-')[0].toLowerCase();
+  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+  const pool = matching.length > 0 ? matching : voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+
+  const femaleHints = ['female', 'woman', 'zephyr', 'samantha', 'victoria', 'karen', 'zira', 'hazel', 'susan', 'aria', 'jenny', 'natural', 'google'];
+  for (const hint of femaleHints) {
+    const match = pool.find((v) => v.name.toLowerCase().includes(hint));
+    if (match) return match;
+  }
+  return pool[0] ?? voices[0] ?? null;
+}
+
+function speakWithBrowserSynthesis(
+  spokenText: string,
+  language: ChefLanguageMode,
+  token: number,
+  callbacks?: {
+    onStart?: () => void;
+    onEnd?: () => void;
+  }
+): boolean {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return false;
+  }
+  if (token !== activePlayToken) return true;
+
+  window.speechSynthesis.cancel();
+  const langTag = detectSpeechLangTag(spokenText, language);
+  const utterance = new SpeechSynthesisUtterance(spokenText);
+  utterance.lang = langTag;
+  utterance.rate = 0.96;
+  utterance.pitch = 1.06;
+
+  const voice = pickBestBrowserVoice(langTag);
+  if (voice) {
+    utterance.voice = voice;
+  }
+
+  utterance.onstart = () => {
+    if (token === activePlayToken) {
+      callbacks?.onStart?.();
+    }
+  };
+  utterance.onend = () => {
+    if (token === activePlayToken) {
+      callbacks?.onEnd?.();
+    }
+  };
+  utterance.onerror = () => {
+    if (token === activePlayToken) {
+      callbacks?.onEnd?.();
+    }
+  };
+
+  callbacks?.onStart?.();
+  window.speechSynthesis.speak(utterance);
+  return true;
 }
 
 export interface PlayChefSpeechInput {
@@ -157,10 +230,24 @@ export async function playChefSpeech(
       audioBase64?: string;
       mimeType?: string;
       error?: string;
+      quotaExceeded?: boolean;
     };
+
     if (!res.ok || !data.audioBase64) {
+      // Gracefully fall back to browser speech synthesis when daily Gemini TTS quota (429) or demand (503) hits
+      if (res.status === 429 || res.status === 503 || data.quotaExceeded) {
+        const spokenFallback = payload.speechText || payload.text;
+        const started = speakWithBrowserSynthesis(
+          spokenFallback,
+          payload.language,
+          token,
+          callbacks
+        );
+        if (started) return;
+      }
       throw new Error(data.error || 'Unable to play AI Chef voice right now.');
     }
+
     audioUrl = base64ToWavUrl(data.audioBase64, data.mimeType || 'audio/wav');
     ttsUrlCache.set(cacheKey, audioUrl);
   }

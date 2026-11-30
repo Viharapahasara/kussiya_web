@@ -21,7 +21,6 @@
 
   html {
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
     background-color: #0b0b0b;
     color: #f4f3ef;
   }

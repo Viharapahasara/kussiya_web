@@ -40,6 +40,15 @@ function getGeminiClient(): GoogleGenAI {
 
 const CHEF_MODELS = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'] as const;
 
+function isDailyQuotaError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    msg.includes('PerDay') ||
+    msg.includes('GenerateRequestsPerDay') ||
+    msg.includes('exceeded your current quota')
+  );
+}
+
 function isTransientDemandError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
   return (
@@ -51,8 +60,20 @@ function isTransientDemandError(err: unknown): boolean {
   );
 }
 
-function formatGeminiApiError(err: unknown): { status: number; message: string } {
+function formatGeminiApiError(err: unknown): {
+  status: number;
+  message: string;
+  quotaExceeded?: boolean;
+} {
   const raw = err instanceof Error ? err.message : String(err);
+  if (isDailyQuotaError(err)) {
+    return {
+      status: 429,
+      quotaExceeded: true,
+      message:
+        'Daily free-tier AI quota was reached. Connect a billing-enabled Gemini API key in Settings > Secrets for higher limits, or try again after quota reset.',
+    };
+  }
   if (raw.includes('503') || raw.includes('UNAVAILABLE') || raw.includes('high demand')) {
     return {
       status: 503,
@@ -63,7 +84,9 @@ function formatGeminiApiError(err: unknown): { status: number; message: string }
   if (raw.includes('429') || raw.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
-      message: 'AI Chef rate limit reached briefly. Please try again in a moment.',
+      quotaExceeded: true,
+      message:
+        'AI Chef rate limit reached briefly. Please wait ~15 seconds and tap Retry (or upgrade your key in Settings > Secrets for higher limits).',
     };
   }
   if (raw.includes('API_KEY') || raw.includes('PERMISSION_DENIED') || raw.includes('403')) {
@@ -100,6 +123,10 @@ async function runWithModelFallback<T>(
         lastError = err;
         if (!isTransientDemandError(err)) {
           throw err;
+        }
+        // Skip straight to fallback model when quota/429 hits rather than retrying the same exhausted model
+        if (isDailyQuotaError(err) || (err instanceof Error ? err.message : String(err)).includes('429')) {
+          break;
         }
         if (attempt + 1 < maxAttempts) {
           await new Promise((resolve) => setTimeout(resolve, 650));
@@ -770,6 +797,9 @@ Conversation guidelines:
     }
   });
 
+  // Bounded in-memory TTS audio cache to preserve daily TTS quota on repeated clicks
+  const ttsServerCache = new Map<string, { audioBase64: string; mimeType: string }>();
+
   // AI Chef Natural Female Voice TTS Endpoint (English, Sinhala/Singlish & Tamil/Tanglish via gemini-3.8-flash-lite-tts)
   app.post('/api/chef/tts', async (req, res) => {
     try {
@@ -789,6 +819,13 @@ Conversation guidelines:
       const cleanText = chosenText.slice(0, 700);
       const language = normalizeLanguageMode(body.language);
       const voiceLang = detectVoiceLanguage(cleanText, language);
+
+      const cacheKey = `${voiceLang}::${cleanText}`;
+      const cachedAudio = ttsServerCache.get(cacheKey);
+      if (cachedAudio) {
+        res.json(cachedAudio);
+        return;
+      }
 
       const voiceStyle =
         voiceLang === 'si'
@@ -856,7 +893,9 @@ Conversation guidelines:
             }
           } catch (err) {
             lastErr = err;
-            if (!isTransientDemandError(err) || attempt === 1) {
+            const errMsg = err instanceof Error ? err.message : String(err);
+            // Don't retry the same model on 429 quota/rate errors; skip directly to fallback model
+            if (!isTransientDemandError(err) || errMsg.includes('429') || attempt === 1) {
               break;
             }
             await new Promise((resolve) => setTimeout(resolve, 600));
@@ -871,14 +910,24 @@ Conversation guidelines:
         return;
       }
 
-      res.json({
+      const payload = {
         audioBase64: base64Audio,
         mimeType: responseMimeType,
-      });
+      };
+      if (ttsServerCache.size >= 100) {
+        const oldestKey = ttsServerCache.keys().next().value;
+        if (oldestKey) ttsServerCache.delete(oldestKey);
+      }
+      ttsServerCache.set(cacheKey, payload);
+
+      res.json(payload);
     } catch (error) {
       console.error('AI Chef TTS error:', error);
       const formatted = formatGeminiApiError(error);
-      res.status(formatted.status).json({ error: formatted.message });
+      res.status(formatted.status).json({
+        error: formatted.message,
+        quotaExceeded: formatted.quotaExceeded ?? false,
+      });
     }
   });
 
